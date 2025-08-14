@@ -1,0 +1,2811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MSU CS Timetable</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+  <style>
+    :root {
+      --primary-dark: #1e1e2f;
+      --secondary-dark: #2d2d44;
+      --accent-color: #4a6fa5;
+      --accent-light: #5d8bc9;
+      --highlight-color: rgba(74, 111, 165, 0.2);
+      --text-light: #ffffff;
+      --text-dark: #333333;
+      --border-color: rgba(255, 255, 255, 0.2);
+      --card-bg: rgba(255, 255, 255, 0.1);
+      --shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      --transition: all 0.3s ease;
+      --success-color: #2ecc71;
+      --warning-color: #f39c12;
+      --danger-color: #e74c3c;
+      --study-color: #9b59b6;
+      --group-color: #1abc9c;
+    }
+
+    .light-mode {
+      --primary-dark: #f5f5f5;
+      --secondary-dark: #e0e0e0;
+      --accent-color: #3a7bd5;
+      --accent-light: #4d8ce0;
+      --highlight-color: rgba(58, 123, 213, 0.2);
+      --text-light: #333333;
+      --text-dark: #111111;
+      --border-color: rgba(0, 0, 0, 0.1);
+      --card-bg: rgba(0, 0, 0, 0.05);
+      --study-color: #8e44ad;
+      --group-color: #16a085;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--primary-dark);
+      color: var(--text-light);
+      transition: var(--transition);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Particles Background */
+    #particles-js {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    }
+
+    /* Auth Section */
+    .landing-content {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .auth-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 15px;
+      padding: 2.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 450px;
+    }
+
+    .auth-card h1 {
+      margin-bottom: 1.5rem;
+      color: var(--accent-color);
+      text-align: center;
+    }
+
+    .auth-tabs {
+      display: flex;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+      padding: 0.8rem 1.5rem;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-light);
+      transition: var(--transition);
+    }
+
+    .tab-btn.active {
+      border-bottom-color: var(--accent-color);
+      color: var(--accent-color);
+    }
+
+    .auth-form {
+      display: none;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-light);
+      transition: var(--transition);
+    }
+
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 2px rgba(74, 111, 165, 0.3);
+    }
+
+    /* Buttons */
+    .auth-btn, .submit-btn, .action-btn {
+      width: 100%;
+      padding: 0.8rem;
+      background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-light) 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .auth-btn:hover, .submit-btn:hover, .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(58, 123, 213, 0.4);
+    }
+
+    .cancel-btn {
+      background: #95a5a6 !important;
+    }
+
+    .forgot-password {
+      text-align: center;
+      margin: 1rem 0;
+    }
+
+    .forgot-password a {
+      color: var(--accent-color);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    /* Main App Layout */
+    #app-section {
+      display: none;
+    }
+
+    .navbar {
+      background: var(--secondary-dark);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-brand h1 {
+      font-size: 1.5rem;
+      color: var(--accent-color);
+      margin: 0;
+    }
+
+    .navbar-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .nav-link {
+      color: var(--text-light);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      transition: var(--transition);
+    }
+
+    .nav-link.active, .nav-link:hover {
+      background: var(--highlight-color);
+      color: var(--accent-color);
+    }
+
+    /* Profile Dropdown */
+    .profile-dropdown {
+      position: relative;
+    }
+
+    .profile-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      transition: var(--transition);
+    }
+
+    .profile-preview:hover {
+      background: var(--highlight-color);
+    }
+
+    .profile-pic {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent-color);
+      background-color: var(--secondary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .profile-pic svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--accent-color);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: 100%;
+      background: var(--secondary-dark);
+      border-radius: 5px;
+      box-shadow: var(--shadow);
+      width: 200px;
+      padding: 0.5rem 0;
+      display: none;
+      z-index: 100;
+    }
+
+    .profile-dropdown:hover .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-menu a {
+      display: block;
+      padding: 0.8rem 1rem;
+      color: var(--text-light);
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .dropdown-menu a:hover {
+      background: var(--highlight-color);
+      color: var(--accent-color);
+    }
+
+    /* Theme Switch */
+    .theme-switch-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .theme-switch {
+      position: relative;
+      display: inline-block;
+      width: 60px;
+      height: 30px;
+    }
+
+    .theme-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-color);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(30px);
+    }
+
+    /* Main Content */
+    .app-container {
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    /* Dashboard Styles */
+    .welcome-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .profile-pic-container {
+      position: relative;
+      width: 100px;
+      height: 100px;
+    }
+
+    #dashboard-profile-pic {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent-color);
+      background-color: var(--secondary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #dashboard-profile-pic svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--accent-color);
+    }
+
+    .change-pic-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: var(--accent-color);
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .dashboard-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: var(--transition);
+    }
+
+    .dashboard-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .dashboard-card h3 {
+      margin-bottom: 1rem;
+      color: var(--accent-color);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .upcoming-item {
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .upcoming-item:last-child {
+      border-bottom: none;
+    }
+
+    .upcoming-item .time {
+      color: var(--accent-color);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .view-all {
+      display: inline-block;
+      margin-top: 1rem;
+      color: var(--accent-color);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .quick-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.8rem;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: var(--text-light);
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .quick-link:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-3px);
+    }
+
+    /* Timetable Styles */
+    .timetable-section {
+      background: linear-gradient(135deg, rgba(30, 60, 114, 0.8) 0%, rgba(42, 82, 152, 0.8) 100%);
+      border-radius: 15px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .timetable-controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    #timetable-display {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .timetable-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .timetable-card {
+      background: linear-gradient(135deg, rgba(74, 111, 165, 0.3) 0%, rgba(58, 123, 213, 0.3) 100%);
+      border-radius: 12px;
+      padding: 1.5rem;
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .timetable-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .timetable-card h3 {
+      color: white;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .class-item {
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .class-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .class-time {
+      font-weight: 600;
+      color: var(--accent-color);
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .class-name {
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .class-details {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .class-type {
+      font-style: italic;
+      font-size: 0.85rem;
+      color: var(--accent-color);
+    }
+
+    /* Module Form */
+    .module-form-card {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Tasks Styles */
+    .task-form-card {
+      margin-bottom: 1.5rem;
+    }
+
+    .task-filters {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-group, .search-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search-group {
+      flex-grow: 1;
+      max-width: 300px;
+    }
+
+    #task-search {
+      flex-grow: 1;
+    }
+
+    .tasks-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .task-card {
+      background: var(--card-bg);
+      padding: 1rem;
+      border-radius: 8px;
+      border-left: 4px solid var(--accent-color);
+      transition: var(--transition);
+    }
+
+    .task-card.high-priority {
+      border-left-color: var(--danger-color);
+    }
+
+    .task-card.medium-priority {
+      border-left-color: var(--warning-color);
+    }
+
+    .task-card.low-priority {
+      border-left-color: var(--success-color);
+    }
+
+    .task-card.completed {
+      opacity: 0.7;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.5rem;
+    }
+
+    .task-title {
+      font-weight: 500;
+      margin: 0;
+    }
+
+    .task-module {
+      font-size: 0.8rem;
+      color: var(--accent-color);
+      margin: 0.2rem 0;
+    }
+
+    .task-due {
+      font-size: 0.9rem;
+      margin: 0.5rem 0;
+      color: var(--danger-color);
+    }
+
+    .task-description {
+      font-size: 0.9rem;
+      margin: 0.5rem 0;
+      color: var(--text-light);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.8rem;
+    }
+
+    .task-btn {
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .edit-btn {
+      background: var(--accent-color);
+      color: white;
+    }
+
+    .delete-btn {
+      background: var(--danger-color);
+      color: white;
+    }
+
+    .complete-btn {
+      background: var(--success-color);
+      color: white;
+    }
+
+    /* Study Room Styles */
+    .study-room-card {
+      background: linear-gradient(135deg, rgba(155, 89, 182, 0.3) 0%, rgba(142, 68, 173, 0.3) 100%);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .resource-item {
+      display: flex;
+      align-items: center;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      transition: var(--transition);
+    }
+
+    .resource-item:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .resource-icon {
+      font-size: 1.5rem;
+      margin-right: 1rem;
+      color: var(--study-color);
+    }
+
+    .resource-details {
+      flex-grow: 1;
+    }
+
+    .resource-title {
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+    }
+
+    .resource-meta {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .resource-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Form Actions */
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    /* Conflict Warning */
+    .conflict-warning {
+      background: rgba(231, 76, 60, 0.1);
+      border: 1px solid var(--danger-color);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .conflict-warning i {
+      color: var(--danger-color);
+      font-size: 1.2rem;
+    }
+
+    .conflict-modules {
+      margin-top: 0.5rem;
+      padding-left: 1.5rem;
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      overflow: auto;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      margin: 5% auto;
+      padding: 2rem;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 500px;
+      position: relative;
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+    }
+
+    .close-modal {
+      position: absolute;
+      right: 1rem;
+      top: 1rem;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-light);
+    }
+
+    /* Notification Styles */
+    .notification {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      border-radius: 8px;
+      background: var(--secondary-dark);
+      color: white;
+      box-shadow: var(--shadow);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateX(150%);
+      transition: transform 0.3s ease;
+    }
+    
+    .notification.show {
+      transform: translateX(0);
+    }
+    
+    .notification i {
+      font-size: 1.2rem;
+    }
+    
+    .notification.success {
+      background: var(--success-color);
+    }
+    
+    .notification.warning {
+      background: var(--warning-color);
+    }
+    
+    .notification.error {
+      background: var(--danger-color);
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease-out forwards;
+    }
+
+    /* Responsive Styles */
+    @media (max-width: 768px) {
+      .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1rem;
+      }
+      
+      .navbar-links {
+        width: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+      
+      .profile-dropdown {
+        width: 100%;
+      }
+      
+      .dropdown-menu {
+        width: 100%;
+      }
+      
+      .profile-header {
+        flex-direction: column;
+        text-align: center;
+      }
+      
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .task-filters {
+        flex-direction: column;
+      }
+      
+      .search-group {
+        max-width: 100%;
+      }
+      
+      .timetable-controls {
+        flex-direction: column;
+      }
+      
+      .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .quick-links {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Light Mode Specific Styles */
+    .light-mode .auth-card,
+    .light-mode .card,
+    .light-mode .dashboard-card,
+    .light-mode .timetable-section,
+    .light-mode .timetable-card,
+    .light-mode .class-item,
+    .light-mode #timetable-display,
+    .light-mode .task-card,
+    .light-mode .modal-content,
+    .light-mode .study-room-card {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      color: var(--text-dark);
+    }
+
+    .light-mode .timetable-section,
+    .light-mode .timetable-card {
+      background: linear-gradient(135deg, rgba(182, 204, 241, 0.8) 0%, rgba(152, 184, 240, 0.8) 100%);
+    }
+
+    .light-mode .study-room-card {
+      background: linear-gradient(135deg, rgba(214, 192, 224, 0.8) 0%, rgba(198, 166, 217, 0.8) 100%);
+    }
+
+    .light-mode .class-item,
+    .light-mode .resource-item {
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .light-mode .navbar {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .light-mode input,
+    .light-mode select,
+    .light-mode textarea {
+      background: rgba(255, 255, 255, 0.8) !important;
+      border: 1px solid rgba(0, 0, 0, 0.1) !important;
+      color: var(--text-dark) !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Landing Page with Auth -->
+  <section id="landing-section">
+    <div id="particles-js"></div>
+    <div class="landing-content">
+      <div class="auth-card">
+        <h1>Welcome to MSU CS Timetable</h1>
+        <div class="auth-tabs">
+          <button class="tab-btn active" id="login-tab">Login</button>
+          <button class="tab-btn" id="register-tab">Register</button>
+        </div>
+        
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form active">
+          <div class="form-group">
+            <label for="login-identifier">Student Number</label>
+            <input type="text" id="login-identifier" placeholder="R1234567" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" required>
+          </div>
+          <div class="forgot-password">
+            <a href="#" id="forgot-password-link">Forgot Password?</a>
+          </div>
+          <button type="submit" class="auth-btn">Login</button>
+        </form>
+        
+        <!-- Registration Form -->
+        <form id="register-form" class="auth-form">
+          <div class="form-group">
+            <label for="reg-student-number">Student Number</label>
+            <input type="text" id="reg-student-number" placeholder="R1234567" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-username">Choose Username</label>
+            <input type="text" id="reg-username" placeholder="username" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Create Password</label>
+            <input type="password" id="reg-password" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-confirm-password">Confirm Password</label>
+            <input type="password" id="reg-confirm-password" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-class">Class Group</label>
+            <select id="reg-class" required>
+              <option value="">Select Class</option>
+              <option value="CS1A">CS1A</option>
+              <option value="CS1B">CS1B</option>
+              <option value="CS2A">CS2A</option>
+              <option value="CS2B">CS2B</option>
+              <option value="CS3A">CS3A</option>
+              <option value="CS3B">CS3B</option>
+              <option value="CS4A">CS4A</option>
+              <option value="CS4B">CS4B</option>
+            </select>
+          </div>
+          <button type="submit" class="auth-btn">Register</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Forgot Password Modal -->
+  <div id="forgot-password-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>Reset Password</h2>
+      <form id="forgot-password-form">
+        <div class="form-group">
+          <label for="reset-email">Student Number</label>
+          <input type="text" id="reset-email" required>
+        </div>
+        <button type="submit" class="auth-btn">Send Reset Link</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notification Container -->
+  <div id="notification-container"></div>
+
+  <!-- Main App Section -->
+  <section id="app-section" style="display: none;">
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <h1>MSU CS Timetable</h1>
+      </div>
+      <div class="navbar-links">
+        <a href="#" class="nav-link active" data-section="dashboard"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="#" class="nav-link" data-section="timetable"><i class="fas fa-calendar-alt"></i> Timetable</a>
+        <a href="#" class="nav-link" data-section="tasks"><i class="fas fa-tasks"></i> Tasks</a>
+        <a href="#" class="nav-link" data-section="study"><i class="fas fa-book"></i> Study Room</a>
+        <div class="profile-dropdown">
+          <div class="profile-preview">
+            <div id="navbar-profile-pic" class="profile-pic">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+              </svg>
+            </div>
+            <span id="navbar-username">User</span>
+            <i class="fas fa-chevron-down"></i>
+          </div>
+          <div class="dropdown-menu">
+            <a href="#" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+          </div>
+        </div>
+      </div>
+      <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="theme-checkbox">
+          <input type="checkbox" id="theme-checkbox">
+          <div class="slider round"></div>
+        </label>
+        <span id="theme-label">Dark Mode</span>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="app-container">
+      <!-- Dashboard Section -->
+      <section id="dashboard" class="content-section active">
+        <div class="welcome-card">
+          <div class="profile-header">
+            <div class="profile-pic-container">
+              <div id="dashboard-profile-pic" class="profile-pic">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+              </div>
+              <input type="file" id="profile-pic-upload" accept="image/*" style="display: none;">
+              <button class="change-pic-btn" onclick="document.getElementById('profile-pic-upload').click()">
+                <i class="fas fa-camera"></i>
+              </button>
+            </div>
+            <div>
+              <h2 id="welcome-text">Welcome, <span id="display-username">User</span></h2>
+              <p id="student-number-display">Student Number: R1234567</p>
+              <p id="student-class-display">Class: CS2A</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-card upcoming-classes">
+            <h3><i class="fas fa-clock"></i> Today's Classes</h3>
+            <div id="upcoming-classes-list"></div>
+          </div>
+
+          <div class="dashboard-card upcoming-tasks">
+            <h3><i class="fas fa-calendar-check"></i> Today's Tasks</h3>
+            <div id="upcoming-tasks-list"></div>
+            <a href="#" class="view-all" data-section="tasks">View All Tasks</a>
+          </div>
+        </div>
+
+        <div class="dashboard-card">
+          <h3><i class="fas fa-book"></i> Quick Study Links</h3>
+          <div class="quick-links">
+            <a href="#" class="quick-link" data-section="study">
+              <i class="fas fa-file-pdf"></i> Lecture Notes
+            </a>
+            <a href="#" class="quick-link" data-section="study">
+              <i class="fas fa-video"></i> Video Tutorials
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Timetable Section -->
+      <section id="timetable" class="content-section">
+        <div class="timetable-section">
+          <div class="section-header">
+            <h2><i class="fas fa-calendar-alt"></i> My Timetable</h2>
+            <button id="export-pdf-btn" class="action-btn">
+              <i class="fas fa-file-pdf"></i> Export as PDF
+            </button>
+          </div>
+          
+          <div class="timetable-controls">
+            <select id="day-selector"></select>
+            <button id="view-week-btn" class="action-btn">View Full Week</button>
+            <button id="view-class-btn" class="action-btn">View Class Schedule</button>
+          </div>
+          
+          <div id="conflict-warning" class="conflict-warning" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+              <strong>Time Conflict Detected!</strong>
+              <p>This class conflicts with existing modules:</p>
+              <div id="conflict-modules" class="conflict-modules"></div>
+            </div>
+          </div>
+          
+          <div id="timetable-display" class="fade-in"></div>
+        </div>
+        
+        <div class="card module-form-card">
+          <h3><i class="fas fa-plus-circle"></i> Add Personal Schedule</h3>
+          <form id="module-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="mod-name">Activity Name</label>
+                <input type="text" id="mod-name" placeholder="Study Session" required>
+              </div>
+              <div class="form-group">
+                <label for="mod-code">Category</label>
+                <select id="mod-code" required>
+                  <option value="STUDY">Study</option>
+                  <option value="GYM">Gym</option>
+                  <option value="MEETING">Meeting</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="mod-time">Time (HH:MM-HH:MM)</label>
+                <input type="text" id="mod-time" placeholder="08:00-10:00" required>
+              </div>
+              <div class="form-group">
+                <label for="mod-day">Day</label>
+                <select id="mod-day" required>
+                  <option value="">Select Day</option>
+                  <option value="Monday">Monday</option>
+                  <option value="Tuesday">Tuesday</option>
+                  <option value="Wednesday">Wednesday</option>
+                  <option value="Thursday">Thursday</option>
+                  <option value="Friday">Friday</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="mod-venue">Location</label>
+                <input type="text" id="mod-venue" placeholder="Library" required>
+              </div>
+            </div>
+            <button type="submit" class="submit-btn">
+              <i class="fas fa-plus"></i> Add Activity
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Tasks Section -->
+      <section id="tasks" class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-tasks"></i> My Tasks</h2>
+          <button id="add-task-btn" class="action-btn">
+            <i class="fas fa-plus"></i> Add Task
+          </button>
+        </div>
+        
+        <div class="task-form-card card" style="display: none;" id="task-form-container">
+          <h3><i class="fas fa-edit"></i> <span id="task-form-title">Add New Task</span></h3>
+          <form id="task-form">
+            <input type="hidden" id="task-id">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="task-title">Task Title</label>
+                <input type="text" id="task-title" placeholder="Assignment 1" required>
+              </div>
+              <div class="form-group">
+                <label for="task-module">Module</label>
+                <input type="text" id="task-module" placeholder="HCSCI231">
+              </div>
+              <div class="form-group">
+                <label for="task-due-date">Due Date</label>
+                <input type="datetime-local" id="task-due-date" required>
+              </div>
+              <div class="form-group">
+                <label for="task-priority">Priority</label>
+                <select id="task-priority">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="task-description">Description</label>
+              <textarea id="task-description" rows="3" placeholder="Task details..."></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">
+                <i class="fas fa-save"></i> Save Task
+              </button>
+              <button type="button" class="cancel-btn" id="cancel-task-btn">
+                <i class="fas fa-times"></i> Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+        
+        <div class="task-filters">
+          <div class="filter-group">
+            <label for="task-filter">Filter by:</label>
+            <select id="task-filter">
+              <option value="all">All Tasks</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+              <option value="high">High Priority</option>
+              <option value="completed">Completed</option>
+              <option value="personal">Personal Tasks</option>
+            </select>
+          </div>
+          <div class="search-group">
+            <input type="text" id="task-search" placeholder="Search tasks...">
+            <button class="search-btn"><i class="fas fa-search"></i></button>
+          </div>
+        </div>
+        
+        <div id="tasks-list" class="tasks-container"></div>
+      </section>
+
+      <!-- Study Room Section -->
+      <section id="study" class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-book"></i> Study Room</h2>
+          <button id="add-resource-btn" class="action-btn">
+            <i class="fas fa-plus"></i> Add Resource
+          </button>
+        </div>
+
+        <div class="study-room-card">
+          <h3><i class="fas fa-file-alt"></i> Study Resources</h3>
+          <div id="resources-list">
+            <div class="resource-item">
+              <div class="resource-icon">
+                <i class="fas fa-file-pdf"></i>
+              </div>
+              <div class="resource-details">
+                <div class="resource-title">Web Development Lecture Notes</div>
+                <div class="resource-meta">HCSCI231 | Uploaded: 15 Jun 2023</div>
+              </div>
+              <div class="resource-actions">
+                <button class="task-btn edit-btn">
+                  <i class="fas fa-download"></i>
+                </button>
+              </div>
+            </div>
+            <div class="resource-item">
+              <div class="resource-icon">
+                <i class="fas fa-video"></i>
+              </div>
+              <div class="resource-details">
+                <div class="resource-title">Database Systems Tutorial</div>
+                <div class="resource-meta">HCSCI221 | Uploaded: 10 Jun 2023</div>
+              </div>
+              <div class="resource-actions">
+                <button class="task-btn edit-btn">
+                  <i class="fas fa-external-link-alt"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resource Form Modal -->
+        <div id="resource-form-modal" class="modal">
+          <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h3><i class="fas fa-plus-circle"></i> Add Study Resource</h3>
+            <form id="resource-form">
+              <div class="form-group">
+                <label for="resource-title">Title</label>
+                <input type="text" id="resource-title" required>
+              </div>
+              <div class="form-group">
+                <label for="resource-type">Type</label>
+                <select id="resource-type" required>
+                  <option value="pdf">PDF</option>
+                  <option value="video">Video</option>
+                  <option value="link">Web Link</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="resource-url">URL/File</label>
+                <input type="text" id="resource-url" required>
+              </div>
+              <div class="form-group">
+                <label for="resource-module">Related Module</label>
+                <input type="text" id="resource-module">
+              </div>
+              <div class="form-group">
+                <label for="resource-description">Description</label>
+                <textarea id="resource-description" rows="3"></textarea>
+              </div>
+              <button type="submit" class="submit-btn">
+                <i class="fas fa-save"></i> Save Resource
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <script>
+    // Initialize Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyBictPAK55bcQ6uUsaSrbDa-Og5RqYAe4Q",
+      authDomain: "timetable-web-app-7ba44.firebaseapp.com",
+      projectId: "timetable-web-app-7ba44",
+      storageBucket: "timetable-web-app-7ba44.appspot.com",
+      messagingSenderId: "372906033401",
+      appId: "1:372906033401:web:b2e3c2fa2816c7a5e96228",
+      measurementId: "G-YTER859X1C"
+    };
+    
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // Initialize particles.js
+    document.addEventListener('DOMContentLoaded', function() {
+      particlesJS('particles-js', {
+        particles: {
+          number: { value: 80, density: { enable: true, value_area: 800 } },
+          color: { value: "#ffffff" },
+          shape: { type: "circle" },
+          opacity: { value: 0.5, random: true },
+          size: { value: 3, random: true },
+          line_linked: { enable: true, distance: 150, color: "#ffffff", opacity: 0.4, width: 1 },
+          move: { enable: true, speed: 2, direction: "none", random: true, straight: false, out_mode: "out" }
+        },
+        interactivity: {
+          detect_on: "canvas",
+          events: {
+            onhover: { enable: true, mode: "repulse" },
+            onclick: { enable: true, mode: "push" }
+          }
+        }
+      });
+    });
+
+    // Main Application Controller
+    class TimetableApp {
+      constructor() {
+        this.currentUser = null;
+        this.masterTimetable = [
+          {
+            id: "1",
+            name: "Design and Analysis of Algorithms",
+            code: "HCSCI238",
+            time: "12:00-14:00",
+            day: "Monday",
+            venue: "Comp L2",
+            lecturer: "Mr A Tigere",
+            classGroup: "CS2B"
+          },
+          {
+            id: "2",
+            name: "Software Project Management",
+            code: "HCSCI235",
+            time: "14:00-16:00",
+            day: "Monday",
+            venue: "Comp L2",
+            lecturer: "Mr T.G Rebanowako",
+            classGroup: "CS2B"
+          },
+          {
+            id: "3",
+            name: "Data Communication and Computer Networks",
+            code: "HCSCI237",
+            time: "12:00-14:00",
+            day: "Tuesday",
+            venue: "ELT",
+            lecturer: "Mr T Mzikamwi",
+            classGroup: "CS2B"
+          },
+          {
+            id: "4",
+            name: "Object Oriented Programming",
+            code: "HCSE224",
+            time: "08:00-10:00",
+            day: "Friday",
+            venue: "Comp L2",
+            lecturer: "Mr A Tigere",
+            classGroup: "CS2B"
+          },
+          {
+            id: "5",
+            name: "Object Oriented Programming",
+            code: "HCSE224",
+            time: "12:00-14:00",
+            day: "Friday",
+            venue: "Lab 25",
+            lecturer: "Mr A Tigere",
+            classGroup: "CS2B"
+          },
+          {
+            id: "6",
+            name: "Data Communication and Computer Networks",
+            code: "HCSCI237",
+            time: "11:00-13:00",
+            day: "Wednesday",
+            venue: "Comp L2",
+            lecturer: "Mr T Mzikamwi",
+            classGroup: "CS2B"
+          },
+          {
+            id: "7",
+            name: "Software Project Management",
+            code: "HCSCI235",
+            time: "12:00-14:00",
+            day: "Thursday",
+            venue: "Comp L1",
+            lecturer: "Mr T.G Rebanowako",
+            classGroup: "CS2B"
+          },
+          {
+            id: "8",
+            name: "Design and Analysis of Algorithms",
+            code: "HCSCI238",
+            time: "14:00-16:00",
+            day: "Thursday",
+            venue: "Lab 30",
+            lecturer: "Mr A Tigere",
+            classGroup: "CS2B"
+          }
+        ];
+        
+        this.masterTasks = [
+          {
+            id: "1",
+            title: "Web Development Assignment 1",
+            module: "HCSCI231",
+            dueDate: "2023-06-30T23:59:00",
+            description: "Create a responsive website using HTML, CSS and JavaScript",
+            isMasterTask: true,
+            classGroup: "CS2A",
+            priority: "high"
+          },
+          {
+            id: "2",
+            title: "Database Project",
+            module: "HCSCI221",
+            dueDate: "2023-07-05T23:59:00",
+            description: "Design and implement a relational database schema",
+            isMasterTask: true,
+            classGroup: "CS2A",
+            priority: "medium"
+          },
+          {
+            id: "3",
+            title: "Algorithms Quiz",
+            module: "CS301",
+            dueDate: "2023-07-10T12:00:00",
+            description: "Complete the online quiz on sorting algorithms",
+            isMasterTask: true,
+            classGroup: "CS2A",
+            priority: "medium"
+          }
+        ];
+        
+        this.studyResources = [
+          {
+            id: "1",
+            title: "Web Development Lecture Notes",
+            type: "pdf",
+            url: "https://example.com/lecture1.pdf",
+            module: "HCSCI231",
+            description: "Lecture slides for weeks 1-4",
+            uploadedBy: "Dr. Smith",
+            classGroup: "CS2B",
+            uploadDate: "2023-06-15"
+          },
+          {
+            id: "2",
+            title: "Database Systems Tutorial",
+            type: "video",
+            url: "https://youtube.com/watch?v=example",
+            module: "HCSCI221",
+            description: "Introduction to relational databases",
+            uploadedBy: "Prof. Johnson",
+            uploadDate: "2023-06-10"
+          },
+          {
+            id: "3",
+            title: "Algorithms Cheat Sheet",
+            type: "pdf",
+            url: "https://example.com/algorithms-cheatsheet.pdf",
+            module: "CS301",
+            description: "Quick reference for common algorithms",
+            uploadedBy: "Dr. Williams",
+            uploadDate: "2023-06-20"
+          }
+        ];
+        
+        this.initTheme();
+        this.initAuth();
+        this.initNavigation();
+        this.initProfile();
+        this.initTimetable();
+        this.initTasks();
+        this.initStudyRoom();
+        this.initForgotPassword();
+        this.initLogout();
+      }
+
+      // Theme Switcher
+      initTheme() {
+        const themeSwitch = document.getElementById('theme-checkbox');
+        const themeLabel = document.getElementById('theme-label');
+        
+        // Set initial theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.body.classList.toggle('light-mode', savedTheme === 'light');
+        if (themeSwitch) themeSwitch.checked = savedTheme === 'light';
+        if (themeLabel) themeLabel.textContent = savedTheme === 'light' ? 'Light Mode' : 'Dark Mode';
+
+        // Theme toggle event
+        if (themeSwitch) {
+          themeSwitch.addEventListener('change', (e) => {
+            const isLightMode = e.target.checked;
+            document.body.classList.toggle('light-mode', isLightMode);
+            localStorage.setItem('theme', isLightMode ? 'light' : 'dark');
+            if (themeLabel) themeLabel.textContent = isLightMode ? 'Light Mode' : 'Dark Mode';
+          });
+        }
+      }
+
+      // Authentication System
+      initAuth() {
+        // Tab switching
+        document.getElementById('login-tab')?.addEventListener('click', () => this.toggleAuthForms('login'));
+        document.getElementById('register-tab')?.addEventListener('click', () => this.toggleAuthForms('register'));
+
+        // Login form
+        document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const identifier = document.getElementById('login-identifier').value;
+          const password = document.getElementById('login-password').value;
+          await this.handleLogin(identifier, password);
+        });
+
+        // Registration form
+        document.getElementById('register-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const studentNumber = document.getElementById('reg-student-number').value;
+          const username = document.getElementById('reg-username').value;
+          const password = document.getElementById('reg-password').value;
+          const confirmPassword = document.getElementById('reg-confirm-password').value;
+          const classGroup = document.getElementById('reg-class').value;
+          await this.handleRegister(studentNumber, username, password, confirmPassword, classGroup);
+        });
+      }
+
+      toggleAuthForms(activeForm) {
+        document.getElementById('login-tab').classList.toggle('active', activeForm === 'login');
+        document.getElementById('register-tab').classList.toggle('active', activeForm === 'register');
+        document.getElementById('login-form').classList.toggle('active', activeForm === 'login');
+        document.getElementById('register-form').classList.toggle('active', activeForm === 'register');
+      }
+
+      async handleLogin(identifier, password) {
+        try {
+          const email = `${identifier}@students.msu.ac.zw`;
+          const userCredential = await auth.signInWithEmailAndPassword(email, password);
+          const user = userCredential.user;
+          
+          // Get user data from Firestore
+          const userDoc = await db.collection('users').doc(user.uid).get();
+          if (userDoc.exists) {
+            this.handleAuthSuccess({
+              uid: user.uid,
+              ...userDoc.data()
+            });
+          } else {
+            this.showNotification('User data not found!', 'error');
+          }
+        } catch (error) {
+          console.error("Login error:", error);
+          this.showNotification('Invalid credentials. Please try again.', 'error');
+        }
+      }
+
+      async handleRegister(studentNumber, username, password, confirmPassword, classGroup) {
+        if (password !== confirmPassword) {
+          this.showNotification('Passwords do not match!', 'error');
+          return;
+        }
+        
+        try {
+          const email = `${studentNumber}@students.msu.ac.zw`;
+          const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+          const user = userCredential.user;
+          
+          // Create user document in Firestore
+          await db.collection('users').doc(user.uid).set({
+            studentNumber,
+            username,
+            classGroup,
+            profilePicture: null,
+            personalModules: [],
+            tasks: [],
+            isAdmin: false
+          });
+          
+          this.showNotification('Registration successful! You can now login.', 'success');
+          this.toggleAuthForms('login');
+        } catch (error) {
+          console.error("Registration error:", error);
+          this.showNotification(error.message, 'error');
+        }
+      }
+
+      handleAuthSuccess(userData) {
+        this.currentUser = userData;
+        this.loginSuccess();
+      }
+
+      loginSuccess() {
+        document.getElementById('landing-section').style.display = 'none';
+        document.getElementById('app-section').style.display = 'block';
+        
+        // Update UI with user info
+        document.getElementById('display-username').textContent = this.currentUser.username;
+        document.getElementById('navbar-username').textContent = this.currentUser.username;
+        document.getElementById('student-number-display').textContent = `Student Number: ${this.currentUser.studentNumber}`;
+        document.getElementById('student-class-display').textContent = `Class: ${this.currentUser.classGroup}`;
+        
+        // Set profile picture
+        document.querySelectorAll('.profile-pic').forEach(container => {
+          container.innerHTML = this.currentUser.profilePicture || `
+            <svg viewBox="0 0 24 24">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+          `;
+        });
+        
+        // Initialize data
+        this.initDaySelector();
+        this.displayTimetable('Monday');
+        this.displayTasks();
+        this.loadUpcomingItems();
+        this.loadStudyResources();
+        
+        // Show dashboard by default
+        document.querySelector('.nav-link[data-section="dashboard"]').click();
+      }
+
+      // Navigation System
+      initNavigation() {
+        document.querySelectorAll('.nav-link').forEach(link => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const sectionId = e.target.getAttribute('data-section');
+            
+            // Update active nav link
+            document.querySelectorAll('.nav-link').forEach(navLink => 
+              navLink.classList.remove('active')
+            );
+            e.target.classList.add('active');
+            
+            // Show corresponding section
+            document.querySelectorAll('.content-section').forEach(section => {
+              section.classList.remove('active');
+              if (section.id === sectionId) {
+                section.classList.add('active');
+              }
+            });
+          });
+        });
+
+        // Quick links
+        document.querySelectorAll('.quick-link').forEach(link => {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const sectionId = e.target.closest('.quick-link').getAttribute('data-section');
+            document.querySelector(`.nav-link[data-section="${sectionId}"]`).click();
+          });
+        });
+      }
+
+      // Profile Management
+      initProfile() {
+        const profilePicUpload = document.getElementById('profile-pic-upload');
+        
+        if (profilePicUpload) {
+          profilePicUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                // Create an image element
+                const img = new Image();
+                img.onload = () => {
+                  document.querySelectorAll('.profile-pic').forEach(container => {
+                    container.innerHTML = '';
+                    container.appendChild(img);
+                  });
+                  this.showNotification('Profile picture updated!', 'success');
+                };
+                img.src = event.target.result;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.objectFit = 'cover';
+              };
+              reader.readAsDataURL(file);
+            }
+          });
+        }
+      }
+
+      // Timetable Management
+      initTimetable() {
+        this.initDaySelector();
+        
+        // Module form submission
+        document.getElementById('module-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.addPersonalModule();
+        });
+
+        // Day selector change
+        document.getElementById('day-selector')?.addEventListener('change', (e) => {
+          this.displayTimetable(e.target.value);
+        });
+
+        // View week button
+        document.getElementById('view-week-btn')?.addEventListener('click', () => {
+          this.displayWeekView();
+        });
+
+        // View class schedule button
+        document.getElementById('view-class-btn')?.addEventListener('click', () => {
+          this.displayClassSchedule();
+        });
+
+        // Export PDF button
+        document.getElementById('export-pdf-btn')?.addEventListener('click', () => {
+          this.exportTimetableToPDF();
+        });
+      }
+
+      initDaySelector() {
+        const daySelector = document.getElementById('day-selector');
+        if (!daySelector) return;
+        
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        daySelector.innerHTML = days.map(day => 
+          `<option value="${day}">${day}</option>`
+        ).join('');
+      }
+
+      async addPersonalModule() {
+        const name = document.getElementById('mod-name').value;
+        const code = document.getElementById('mod-code').value;
+        const time = document.getElementById('mod-time').value;
+        const day = document.getElementById('mod-day').value;
+        const venue = document.getElementById('mod-venue').value;
+
+        // Validate time format (HH:MM-HH:MM)
+        if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]-([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
+          this.showNotification('Please enter time in HH:MM-HH:MM format', 'error');
+          return;
+        }
+
+        // Check for time conflicts
+        if (this.checkTimeConflict(day, time)) {
+          document.getElementById('conflict-warning').style.display = 'block';
+          return;
+        } else {
+          document.getElementById('conflict-warning').style.display = 'none';
+        }
+
+        const newModule = {
+          id: Date.now().toString(),
+          name,
+          code,
+          time,
+          day,
+          venue,
+          isPersonal: true
+        };
+
+        try {
+          // Add to Firestore
+          await db.collection('users').doc(this.currentUser.uid).update({
+            personalModules: firebase.firestore.FieldValue.arrayUnion(newModule)
+          });
+
+          // Update local data
+          this.currentUser.personalModules.push(newModule);
+          this.displayTimetable(day);
+          this.showNotification('Activity added successfully!', 'success');
+          document.getElementById('module-form').reset();
+        } catch (error) {
+          console.error("Error adding module:", error);
+          this.showNotification('Failed to add activity', 'error');
+        }
+      }
+
+      checkTimeConflict(day, time) {
+        const [newStart, newEnd] = time.split('-').map(t => this.timeToMinutes(t));
+        
+        // Check against master timetable
+        const masterConflicts = this.masterTimetable
+          .filter(mod => mod.day === day && mod.classGroup === this.currentUser.classGroup)
+          .filter(mod => {
+            const [start, end] = mod.time.split('-').map(t => this.timeToMinutes(t));
+            return (newStart >= start && newStart < end) || 
+                   (newEnd > start && newEnd <= end) ||
+                   (newStart <= start && newEnd >= end);
+          });
+        
+        // Check against personal modules
+        const personalConflicts = this.currentUser.personalModules
+          .filter(mod => mod.day === day)
+          .filter(mod => {
+            const [start, end] = mod.time.split('-').map(t => this.timeToMinutes(t));
+            return (newStart >= start && newStart < end) || 
+                   (newEnd > start && newEnd <= end) ||
+                   (newStart <= start && newEnd >= end);
+          });
+        
+        const allConflicts = [...masterConflicts, ...personalConflicts];
+        
+        if (allConflicts.length > 0) {
+          const conflictList = document.getElementById('conflict-modules');
+          conflictList.innerHTML = allConflicts
+            .map(mod => `<li>${mod.name} (${mod.time})</li>`)
+            .join('');
+          return true;
+        }
+        
+        return false;
+      }
+
+      timeToMinutes(timeStr) {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+      }
+
+      displayTimetable(day) {
+        const timetableDisplay = document.getElementById('timetable-display');
+        if (!timetableDisplay) return;
+        
+        // Filter modules for the selected day
+        const masterModules = this.masterTimetable
+          .filter(mod => mod.day === day && mod.classGroup === this.currentUser.classGroup);
+        
+        const personalModules = this.currentUser.personalModules
+          .filter(mod => mod.day === day);
+        
+        const allModules = [...masterModules, ...personalModules];
+        
+        // Sort by start time
+        allModules.sort((a, b) => {
+          const [aStart] = a.time.split('-').map(t => this.timeToMinutes(t));
+          const [bStart] = b.time.split('-').map(t => this.timeToMinutes(t));
+          return aStart - bStart;
+        });
+        
+        if (allModules.length === 0) {
+          timetableDisplay.innerHTML = `
+            <div class="no-classes">
+              <i class="fas fa-calendar-times"></i>
+              <p>No classes scheduled for ${day}</p>
+            </div>
+          `;
+          return;
+        }
+        
+        // Group by time slots
+        const groupedModules = {};
+        allModules.forEach(mod => {
+          if (!groupedModules[mod.time]) {
+            groupedModules[mod.time] = [];
+          }
+          groupedModules[mod.time].push(mod);
+        });
+        
+        // Generate HTML
+        timetableDisplay.innerHTML = Object.entries(groupedModules)
+          .map(([time, modules]) => `
+            <div class="timetable-card">
+              <h3>${time}</h3>
+              ${modules.map(mod => `
+                <div class="class-item ${mod.isPersonal ? 'personal' : 'master'}">
+                  <div class="class-time">
+                    <i class="fas fa-clock"></i> ${mod.time}
+                  </div>
+                  <div class="class-name">
+                    <i class="fas ${mod.isPersonal ? 'fa-user' : 'fa-university'}"></i>
+                    ${mod.name} ${mod.code ? `(${mod.code})` : ''}
+                  </div>
+                  <div class="class-details">
+                    <span><i class="fas fa-map-marker-alt"></i> ${mod.venue}</span>
+                    ${mod.lecturer ? `<span><i class="fas fa-chalkboard-teacher"></i> ${mod.lecturer}</span>` : ''}
+                  </div>
+                  ${mod.isPersonal ? `
+                    <div class="class-type">Personal Activity</div>
+                  ` : `
+                    <div class="class-type">Class Module</div>
+                  `}
+                </div>
+              `).join('')}
+            </div>
+          `).join('');
+      }
+
+      displayWeekView() {
+        const timetableDisplay = document.getElementById('timetable-display');
+        if (!timetableDisplay) return;
+        
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        
+        timetableDisplay.innerHTML = `
+          <div class="week-view">
+            ${days.map(day => {
+              const masterModules = this.masterTimetable
+                .filter(mod => mod.day === day && mod.classGroup === this.currentUser.classGroup);
+              
+              const personalModules = this.currentUser.personalModules
+                .filter(mod => mod.day === day);
+              
+              const allModules = [...masterModules, ...personalModules];
+              
+              if (allModules.length === 0) {
+                return `
+                  <div class="day-column">
+                    <h3>${day}</h3>
+                    <div class="no-classes">
+                      <i class="fas fa-calendar-times"></i>
+                      <p>No classes</p>
+                    </div>
+                  </div>
+                `;
+              }
+              
+              // Sort by start time
+              allModules.sort((a, b) => {
+                const [aStart] = a.time.split('-').map(t => this.timeToMinutes(t));
+                const [bStart] = b.time.split('-').map(t => this.timeToMinutes(t));
+                return aStart - bStart;
+              });
+              
+              return `
+                <div class="day-column">
+                  <h3>${day}</h3>
+                  ${allModules.map(mod => `
+                    <div class="class-item ${mod.isPersonal ? 'personal' : 'master'}">
+                      <div class="class-time">
+                        <i class="fas fa-clock"></i> ${mod.time}
+                      </div>
+                      <div class="class-name">
+                        <i class="fas ${mod.isPersonal ? 'fa-user' : 'fa-university'}"></i>
+                        ${mod.name} ${mod.code ? `(${mod.code})` : ''}
+                      </div>
+                      <div class="class-details">
+                        <span><i class="fas fa-map-marker-alt"></i> ${mod.venue}</span>
+                        ${mod.lecturer ? `<span><i class="fas fa-chalkboard-teacher"></i> ${mod.lecturer}</span>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      displayClassSchedule() {
+        const timetableDisplay = document.getElementById('timetable-display');
+        if (!timetableDisplay) return;
+        
+        const classModules = this.masterTimetable
+          .filter(mod => mod.classGroup === this.currentUser.classGroup);
+        
+        if (classModules.length === 0) {
+          timetableDisplay.innerHTML = `
+            <div class="no-classes">
+              <i class="fas fa-calendar-times"></i>
+              <p>No class schedule available</p>
+            </div>
+          `;
+          return;
+        }
+        
+        // Group by day
+        const groupedByDay = {};
+        classModules.forEach(mod => {
+          if (!groupedByDay[mod.day]) {
+            groupedByDay[mod.day] = [];
+          }
+          groupedByDay[mod.day].push(mod);
+        });
+        
+        // Sort days and times
+        const daysOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        Object.keys(groupedByDay).forEach(day => {
+          groupedByDay[day].sort((a, b) => {
+            const [aStart] = a.time.split('-').map(t => this.timeToMinutes(t));
+            const [bStart] = b.time.split('-').map(t => this.timeToMinutes(t));
+            return aStart - bStart;
+          });
+        });
+        
+        timetableDisplay.innerHTML = `
+          <div class="class-schedule">
+            <h3>${this.currentUser.classGroup} Class Schedule</h3>
+            ${daysOrder.map(day => {
+              const modules = groupedByDay[day] || [];
+              
+              if (modules.length === 0) return '';
+              
+              return `
+                <div class="day-schedule">
+                  <h4>${day}</h4>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Module</th>
+                        <th>Venue</th>
+                        <th>Lecturer</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${modules.map(mod => `
+                        <tr>
+                          <td>${mod.time}</td>
+                          <td>${mod.name} (${mod.code})</td>
+                          <td>${mod.venue}</td>
+                          <td>${mod.lecturer || '-'}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `;
+            }).filter(Boolean).join('')}
+          </div>
+        `;
+      }
+
+      async exportTimetableToPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // Add title
+        doc.setFontSize(18);
+        doc.text(`${this.currentUser.username}'s Timetable`, 105, 15, { align: 'center' });
+        doc.setFontSize(12);
+        doc.text(`Class: ${this.currentUser.classGroup} | Student Number: ${this.currentUser.studentNumber}`, 105, 22, { align: 'center' });
+        
+        // Add current date
+        const now = new Date();
+        doc.text(`Generated: ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`, 105, 29, { align: 'center' });
+        
+        // Get timetable HTML element
+        const element = document.getElementById('timetable-display');
+        
+        // Use html2canvas to capture the element
+        const canvas = await html2canvas(element, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true
+        });
+        
+        // Add image to PDF
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = 190;
+        const pageHeight = 280;
+        const imgHeight = canvas.height * imgWidth / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 40; // Start position after header
+        
+        doc.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        
+        // Add new page if content is too long
+        while (heightLeft >= 0) {
+          position = heightLeft - imgHeight;
+          doc.addPage();
+          doc.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+        
+        // Save the PDF
+        doc.save(`${this.currentUser.username}_Timetable.pdf`);
+        this.showNotification('Timetable exported as PDF!', 'success');
+      }
+
+      // Tasks Management
+      initTasks() {
+        // Task form submission
+        document.getElementById('task-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveTask();
+        });
+
+        // Add task button
+        document.getElementById('add-task-btn')?.addEventListener('click', () => {
+          this.showTaskForm();
+        });
+
+        // Cancel task button
+        document.getElementById('cancel-task-btn')?.addEventListener('click', () => {
+          this.hideTaskForm();
+        });
+
+        // Task filter change
+        document.getElementById('task-filter')?.addEventListener('change', () => {
+          this.displayTasks();
+        });
+
+        // Task search
+        document.getElementById('task-search')?.addEventListener('input', () => {
+          this.displayTasks();
+        });
+      }
+
+      showTaskForm(task = null) {
+        const formContainer = document.getElementById('task-form-container');
+        const formTitle = document.getElementById('task-form-title');
+        
+        if (task) {
+          // Edit mode
+          formTitle.textContent = 'Edit Task';
+          document.getElementById('task-id').value = task.id;
+          document.getElementById('task-title').value = task.title;
+          document.getElementById('task-module').value = task.module || '';
+          document.getElementById('task-due-date').value = task.dueDate.slice(0, 16);
+          document.getElementById('task-priority').value = task.priority || 'medium';
+          document.getElementById('task-description').value = task.description || '';
+        } else {
+          // Add mode
+          formTitle.textContent = 'Add New Task';
+          document.getElementById('task-form').reset();
+          document.getElementById('task-id').value = '';
+          
+          // Set default due date to tomorrow
+          const tomorrow = new Date();
+          tomorrow.setDate(tomorrow.getDate() + 1);
+          document.getElementById('task-due-date').value = tomorrow.toISOString().slice(0, 16);
+        }
+        
+        formContainer.style.display = 'block';
+        formContainer.scrollIntoView({ behavior: 'smooth' });
+      }
+
+      hideTaskForm() {
+        document.getElementById('task-form-container').style.display = 'none';
+        document.getElementById('task-form').reset();
+      }
+
+      async saveTask() {
+        const id = document.getElementById('task-id').value;
+        const title = document.getElementById('task-title').value;
+        const module = document.getElementById('task-module').value;
+        const dueDate = document.getElementById('task-due-date').value;
+        const priority = document.getElementById('task-priority').value;
+        const description = document.getElementById('task-description').value;
+        
+        const taskData = {
+          title,
+          module,
+          dueDate: new Date(dueDate).toISOString(),
+          priority,
+          description,
+          completed: false,
+          createdAt: new Date().toISOString()
+        };
+        
+        try {
+          if (id) {
+            // Update existing task
+            await db.collection('users').doc(this.currentUser.uid).update({
+              tasks: this.currentUser.tasks.map(task => 
+                task.id === id ? { ...taskData, id } : task
+              )
+            });
+            
+            // Update local data
+            this.currentUser.tasks = this.currentUser.tasks.map(task => 
+              task.id === id ? { ...taskData, id } : task
+            );
+            
+            this.showNotification('Task updated successfully!', 'success');
+          } else {
+            // Add new task
+            const newTask = {
+              ...taskData,
+              id: Date.now().toString()
+            };
+            
+            await db.collection('users').doc(this.currentUser.uid).update({
+              tasks: firebase.firestore.FieldValue.arrayUnion(newTask)
+            });
+            
+            // Update local data
+            this.currentUser.tasks.push(newTask);
+            this.showNotification('Task added successfully!', 'success');
+          }
+          
+          this.displayTasks();
+          this.hideTaskForm();
+        } catch (error) {
+          console.error("Error saving task:", error);
+          this.showNotification('Failed to save task', 'error');
+        }
+      }
+
+      async deleteTask(taskId) {
+        try {
+          const taskToDelete = this.currentUser.tasks.find(task => task.id === taskId);
+          if (!taskToDelete) return;
+          
+          await db.collection('users').doc(this.currentUser.uid).update({
+            tasks: firebase.firestore.FieldValue.arrayRemove(taskToDelete)
+          });
+          
+          // Update local data
+          this.currentUser.tasks = this.currentUser.tasks.filter(task => task.id !== taskId);
+          this.showNotification('Task deleted successfully!', 'success');
+          this.displayTasks();
+        } catch (error) {
+          console.error("Error deleting task:", error);
+          this.showNotification('Failed to delete task', 'error');
+        }
+      }
+
+      async toggleTaskCompletion(taskId) {
+        try {
+          const updatedTasks = this.currentUser.tasks.map(task => {
+            if (task.id === taskId) {
+              return { ...task, completed: !task.completed };
+            }
+            return task;
+          });
+          
+          await db.collection('users').doc(this.currentUser.uid).update({
+            tasks: updatedTasks
+          });
+          
+          // Update local data
+          this.currentUser.tasks = updatedTasks;
+          this.displayTasks();
+        } catch (error) {
+          console.error("Error toggling task completion:", error);
+          this.showNotification('Failed to update task', 'error');
+        }
+      }
+
+      displayTasks() {
+        const tasksList = document.getElementById('tasks-list');
+        if (!tasksList) return;
+        
+        const filter = document.getElementById('task-filter').value;
+        const searchQuery = document.getElementById('task-search').value.toLowerCase();
+        
+        // Filter tasks based on selected filter and search query
+        let filteredTasks = [...this.currentUser.tasks];
+        
+        // Apply search filter
+        if (searchQuery) {
+          filteredTasks = filteredTasks.filter(task => 
+            task.title.toLowerCase().includes(searchQuery) ||
+            (task.module && task.module.toLowerCase().includes(searchQuery)) ||
+            (task.description && task.description.toLowerCase().includes(searchQuery))
+          );
+        }
+        
+        // Apply time filter
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const weekEnd = new Date(today);
+        weekEnd.setDate(weekEnd.getDate() + 7);
+        
+        switch (filter) {
+          case 'today':
+            filteredTasks = filteredTasks.filter(task => {
+              const taskDate = new Date(task.dueDate);
+              return taskDate >= today && taskDate < new Date(today.getTime() + 86400000);
+            });
+            break;
+          case 'week':
+            filteredTasks = filteredTasks.filter(task => {
+              const taskDate = new Date(task.dueDate);
+              return taskDate >= today && taskDate < weekEnd;
+            });
+            break;
+          case 'month':
+            const monthEnd = new Date(today);
+            monthEnd.setMonth(monthEnd.getMonth() + 1);
+            filteredTasks = filteredTasks.filter(task => {
+              const taskDate = new Date(task.dueDate);
+              return taskDate >= today && taskDate < monthEnd;
+            });
+            break;
+          case 'high':
+            filteredTasks = filteredTasks.filter(task => task.priority === 'high');
+            break;
+          case 'completed':
+            filteredTasks = filteredTasks.filter(task => task.completed);
+            break;
+          case 'personal':
+          case 'all':
+          default:
+            // Show all tasks
+            break;
+        }
+        
+        // Also include master tasks for the user's class
+        if (filter === 'all' || filter === 'today' || filter === 'week' || filter === 'month') {
+          const masterTasks = this.masterTasks
+            .filter(task => task.classGroup === this.currentUser.classGroup)
+            .map(task => ({
+              ...task,
+              id: `master-${task.id}`,
+              isMasterTask: true
+            }));
+          
+          filteredTasks = [...filteredTasks, ...masterTasks];
+        }
+        
+        // Sort by due date (ascending)
+        filteredTasks.sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+        
+        if (filteredTasks.length === 0) {
+          tasksList.innerHTML = `
+            <div class="no-tasks">
+              <i class="fas fa-check-circle"></i>
+              <p>No tasks found</p>
+            </div>
+          `;
+          return;
+        }
+        
+        tasksList.innerHTML = filteredTasks.map(task => `
+          <div class="task-card ${task.priority}-priority ${task.completed ? 'completed' : ''}">
+            <div class="task-header">
+              <h4 class="task-title">${task.title}</h4>
+              <span class="task-priority">${task.priority?.toUpperCase() || 'MEDIUM'}</span>
+            </div>
+            ${task.module ? `<p class="task-module">${task.module}</p>` : ''}
+            <p class="task-due">
+              <i class="fas fa-calendar-day"></i> 
+              Due: ${new Date(task.dueDate).toLocaleString()}
+            </p>
+            ${task.description ? `<p class="task-description">${task.description}</p>` : ''}
+            <div class="task-actions">
+              ${task.isMasterTask ? '' : `
+                <button class="task-btn complete-btn" onclick="app.toggleTaskCompletion('${task.id}')">
+                  <i class="fas fa-${task.completed ? 'undo' : 'check'}"></i> 
+                  ${task.completed ? 'Undo' : 'Complete'}
+                </button>
+                <button class="task-btn edit-btn" onclick="app.showTaskForm(${JSON.stringify(task).replace(/"/g, '&quot;')})">
+                  <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="task-btn delete-btn" onclick="app.deleteTask('${task.id}')">
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              `}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Study Room Management
+      initStudyRoom() {
+        // Add resource button
+        document.getElementById('add-resource-btn')?.addEventListener('click', () => {
+          this.showResourceForm();
+        });
+
+        // Resource form submission
+        document.getElementById('resource-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveResource();
+        });
+
+        // Close modals when clicking X
+        document.querySelectorAll('.close-modal').forEach(btn => {
+          btn.addEventListener('click', () => {
+            btn.closest('.modal').style.display = 'none';
+          });
+        });
+
+        // Close modals when clicking outside
+        window.addEventListener('click', (e) => {
+          if (e.target.classList.contains('modal')) {
+            e.target.style.display = 'none';
+          }
+        });
+      }
+
+      showResourceForm(resource = null) {
+        const modal = document.getElementById('resource-form-modal');
+        const formTitle = modal.querySelector('h3');
+        
+        if (resource) {
+          // Edit mode
+          formTitle.innerHTML = '<i class="fas fa-edit"></i> Edit Resource';
+          document.getElementById('resource-title').value = resource.title;
+          document.getElementById('resource-type').value = resource.type;
+          document.getElementById('resource-url').value = resource.url;
+          document.getElementById('resource-module').value = resource.module || '';
+          document.getElementById('resource-description').value = resource.description || '';
+        } else {
+          // Add mode
+          formTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Add Study Resource';
+          document.getElementById('resource-form').reset();
+        }
+        
+        modal.style.display = 'block';
+      }
+
+      async saveResource() {
+        const title = document.getElementById('resource-title').value;
+        const type = document.getElementById('resource-type').value;
+        const url = document.getElementById('resource-url').value;
+        const module = document.getElementById('resource-module').value;
+        const description = document.getElementById('resource-description').value;
+        
+        const newResource = {
+          id: Date.now().toString(),
+          title,
+          type,
+          url,
+          module,
+          description,
+          uploadedBy: this.currentUser.username,
+          uploadDate: new Date().toISOString()
+        };
+        
+        try {
+          // Add to Firestore
+          await db.collection('studyResources').add(newResource);
+          
+          // Update local data
+          this.studyResources.push(newResource);
+          this.loadStudyResources();
+          this.showNotification('Resource added successfully!', 'success');
+          document.getElementById('resource-form-modal').style.display = 'none';
+        } catch (error) {
+          console.error("Error saving resource:", error);
+          this.showNotification('Failed to save resource', 'error');
+        }
+      }
+
+      async loadStudyResources() {
+        try {
+          const snapshot = await db.collection('studyResources').get();
+          this.studyResources = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          this.displayStudyResources();
+        } catch (error) {
+          console.error("Error loading resources:", error);
+          this.studyResources = [];
+          this.displayStudyResources();
+        }
+      }
+
+      displayStudyResources() {
+        const resourcesList = document.getElementById('resources-list');
+        if (!resourcesList) return;
+        
+        if (this.studyResources.length === 0) {
+          resourcesList.innerHTML = `
+            <div class="no-resources">
+              <i class="fas fa-book-open"></i>
+              <p>No study resources available</p>
+            </div>
+          `;
+          return;
+        }
+        
+        resourcesList.innerHTML = this.studyResources.map(resource => `
+          <div class="resource-item">
+            <div class="resource-icon">
+              <i class="fas fa-${
+                resource.type === 'pdf' ? 'file-pdf' : 
+                resource.type === 'video' ? 'video' : 'link'
+              }"></i>
+            </div>
+            <div class="resource-details">
+              <div class="resource-title">${resource.title}</div>
+              <div class="resource-meta">
+                ${resource.module ? `${resource.module} | ` : ''}
+                Uploaded: ${new Date(resource.uploadDate).toLocaleDateString()}
+              </div>
+            </div>
+            <div class="resource-actions">
+              <a href="${resource.url}" target="_blank" class="task-btn edit-btn">
+                <i class="fas fa-${
+                  resource.type === 'pdf' ? 'download' : 'external-link-alt'
+                }"></i>
+              </a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Forgot Password
+      initForgotPassword() {
+        // Forgot password link
+        document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          document.getElementById('forgot-password-modal').style.display = 'block';
+        });
+
+        // Forgot password form
+        document.getElementById('forgot-password-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const studentNumber = document.getElementById('reset-email').value;
+          
+          try {
+            const email = `${studentNumber}@students.msu.ac.zw`;
+            await auth.sendPasswordResetEmail(email);
+            this.showNotification('Password reset link sent to your email!', 'success');
+            document.getElementById('forgot-password-modal').style.display = 'none';
+          } catch (error) {
+            console.error("Error sending reset email:", error);
+            this.showNotification('Failed to send reset link. Please check your student number.', 'error');
+          }
+        });
+      }
+
+      // Upcoming Items for Dashboard
+      loadUpcomingItems() {
+        this.loadUpcomingClasses();
+        this.loadUpcomingTasks();
+      }
+
+      loadUpcomingClasses() {
+        const today = new Date().toLocaleString('en-us', { weekday: 'long' });
+        const upcomingClassesList = document.getElementById('upcoming-classes-list');
+        
+        if (!upcomingClassesList) return;
+        
+        // Get today's classes
+        const masterClasses = this.masterTimetable
+          .filter(mod => mod.day === today && mod.classGroup === this.currentUser.classGroup);
+        
+        const personalClasses = this.currentUser.personalModules
+          .filter(mod => mod.day === today);
+        
+        const allClasses = [...masterClasses, ...personalClasses];
+        
+        // Sort by time
+        allClasses.sort((a, b) => {
+          const [aStart] = a.time.split('-').map(t => this.timeToMinutes(t));
+          const [bStart] = b.time.split('-').map(t => this.timeToMinutes(t));
+          return aStart - bStart;
+        });
+        
+        if (allClasses.length === 0) {
+          upcomingClassesList.innerHTML = `
+            <div class="no-classes">
+              <p>No classes scheduled for today</p>
+            </div>
+          `;
+          return;
+        }
+        
+        upcomingClassesList.innerHTML = allClasses.map(cls => `
+          <div class="upcoming-item">
+            <div>
+              <strong>${cls.name}</strong>
+              <div class="class-details">
+                ${cls.venue} | ${cls.code || ''}
+              </div>
+            </div>
+            <div class="time">${cls.time}</div>
+          </div>
+        `).join('');
+      }
+
+      loadUpcomingTasks() {
+        const upcomingTasksList = document.getElementById('upcoming-tasks-list');
+        if (!upcomingTasksList) return;
+        
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        
+        // Get today's tasks (not completed)
+        const tasks = this.currentUser.tasks
+          .filter(task => !task.completed)
+          .filter(task => {
+            const taskDate = new Date(task.dueDate);
+            return taskDate >= today && taskDate < tomorrow;
+          })
+          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+        
+        // Also include master tasks due today
+        const masterTasks = this.masterTasks
+          .filter(task => task.classGroup === this.currentUser.classGroup)
+          .filter(task => {
+            const taskDate = new Date(task.dueDate);
+            return taskDate >= today && taskDate < tomorrow;
+          })
+          .map(task => ({
+            ...task,
+            id: `master-${task.id}`,
+            isMasterTask: true
+          }));
+        
+        const allTasks = [...tasks, ...masterTasks];
+        
+        if (allTasks.length === 0) {
+          upcomingTasksList.innerHTML = `
+            <div class="no-tasks">
+              <p>No tasks due today</p>
+            </div>
+          `;
+          return;
+        }
+        
+        upcomingTasksList.innerHTML = allTasks.map(task => `
+          <div class="upcoming-item">
+            <div>
+              <strong>${task.title}</strong>
+              <div class="task-details">
+                ${task.module || ''}
+              </div>
+            </div>
+            <div class="time">
+              ${new Date(task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Logout Functionality
+      initLogout() {
+        document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
+          e.preventDefault();
+          try {
+            await auth.signOut();
+            this.currentUser = null;
+            document.getElementById('app-section').style.display = 'none';
+            document.getElementById('landing-section').style.display = 'block';
+            this.toggleAuthForms('login');
+          } catch (error) {
+            console.error("Logout error:", error);
+            this.showNotification('Failed to logout', 'error');
+          }
+        });
+      }
+
+      // Notification System
+      showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.innerHTML = `
+          <i class="fas fa-${
+            type === 'success' ? 'check-circle' : 
+            type === 'error' ? 'exclamation-circle' : 
+            'info-circle'
+          }"></i>
+          <span>${message}</span>
+        `;
+        
+        document.getElementById('notification-container').appendChild(notification);
+        
+        // Show notification
+        setTimeout(() => {
+          notification.classList.add('show');
+        }, 10);
+        
+        // Hide after 5 seconds
+        setTimeout(() => {
+          notification.classList.remove('show');
+          setTimeout(() => {
+            notification.remove();
+          }, 300);
+        }, 5000);
+      }
+    }
+
+    // Initialize the application
+    const app = new TimetableApp();
+
+    // Make app available globally for HTML event handlers
+    window.app = app;
+
+    // Auth state listener
+    firebase.auth().onAuthStateChanged(async (user) => {
+      if (user) {
+        // User is signed in
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        if (userDoc.exists) {
+          app.handleAuthSuccess({
+            uid: user.uid,
+            ...userDoc.data()
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>
